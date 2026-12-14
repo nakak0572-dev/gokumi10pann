@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>運試しおみくじ</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: sans-serif;
+  background: #fff5f2;
+  color: #633333;
+  text-align: center;
+}
+
+header {
+  background: #b52626;
+  color: white;
+  padding: 22px 10px;
+  border-bottom: 6px solid #e7c6a0;
+}
+
+h1 {
+  margin: 0;
+  font-size: 27px;
+}
+
+.subtitle {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+main {
+  max-width: 440px;
+  margin: 25px auto;
+  padding: 15px;
+}
+
+.shrine {
+  font-size: 75px;
+  margin: 10px 0;
+}
+
+h2 {
+  color: #a32222;
+  font-size: 23px;
+}
+
+.description {
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+button {
+  width: 85%;
+  max-width: 300px;
+  padding: 17px;
+  margin: 20px auto;
+  background: #b52626;
+  color: white;
+  border: 3px solid #e7c6a0;
+  border-radius: 35px;
+  font-size: 20px;
+  font-weight: bold;
+  cursor: pointer;
+  box-shadow: 0 5px 0 #812020;
+}
+
+button:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #812020;
+}
+
+button:disabled {
+  background: #999;
+  box-shadow: none;
+  cursor: default;
+  border-color: #ccc;
+}
+
+#result {
+  display: none;
+  margin-top: 20px;
+  padding: 25px 15px;
+  border-radius: 18px;
+  border: 3px solid #e7c6a0;
+  background: white;
+  animation: appear 0.5s ease;
+}
+
+#fortune {
+  font-size: 45px;
+  font-weight: bold;
+  margin: 15px 0;
+}
+
+#message {
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(15px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+footer {
+  padding: 20px;
+  font-size: 12px;
+  color: #9b7777;
+}
+
+@media (max-width: 480px) {
+  h1 {
+    font-size: 23px;
+  }
+
+  main {
+    margin: 15px auto;
+  }
+
+  .shrine {
+    font-size: 65px;
+  }
+
+  button {
+    width: 95%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #result {
+    animation: none;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>⛩ 運試しおみくじ ⛩</h1>
+  <div class="subtitle">
+    毎日の運勢を占ってみよう！
+  </div>
+</header>
+
+<main>
+  <div class="shrine">⛩️</div>
+
+  <h2>今日の運勢は？</h2>
+
+  <p class="description">
+    神社のおみくじで今日の運勢を占おう！<br>
+    ボタンを押して運試し！
+  </p>
+
+  <button id="drawButton" type="button">
+    おみくじを引く！
+  </button>
+
+  <div id="result" aria-live="polite">
+    <div>✨ 今日のあなたの運勢 ✨</div>
+    <div id="fortune"></div>
+    <p id="message"></p>
+    <div>素敵な一日になりますように！</div>
+  </div>
+</main>
+
+<footer>
+  © 運試しおみくじ
+</footer>
+
+<script>
+
+// おみくじのデータ
+const fortunes = [
+  {
+    name: "大吉",
+    color: "#fff0a8",
+    text: "最高の運勢！何事もうまくいきそう！"
+  },
+  {
+    name: "中吉",
+    color: "#e9f5ff",
+    text: "良いことが起こりそう！笑顔を忘れずに！"
+  },
+  {
+    name: "小吉",
+    color: "#e5f5df",
+    text: "小さな幸せが見つかる一日になりそう！"
+  },
+  {
+    name: "吉",
+    color: "#fff0e0",
+    text: "落ち着いて行動すると良いことがあるよ！"
+  },
+  {
+    name: "末吉",
+    color: "#f0e8ff",
+    text: "これから運気が上がっていきそう！"
+  },
+  {
+    name: "凶",
+    color: "#e8e8e8",
+    text: "焦らずゆっくり過ごそう。明日はきっと良い日！"
+  }
+];
+
+const STORAGE_KEY = "omikujiResult";
+
+const drawButton = document.getElementById("drawButton");
+const result = document.getElementById("result");
+const fortuneText = document.getElementById("fortune");
+const message = document.getElementById("message");
+
+// 今日の日付を取得
+function getToday() {
+  const now = new Date();
+
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+// おみくじの結果を表示
+function showFortune(fortune) {
+  result.style.display = "block";
+  result.style.backgroundColor = fortune.color;
+
+  fortuneText.textContent = fortune.name;
+  message.textContent = fortune.text;
+
+  drawButton.textContent =
+    "今日はおみくじを引きました！";
+
+  drawButton.disabled = true;
+}
+
+// おみくじを引く
+function drawFortune() {
+  if (drawButton.disabled) {
+    return;
+  }
+
+  const index = Math.floor(
+    Math.random() * fortunes.length
+  );
+
+  const selected = fortunes[index];
+
+  // 結果を保存
+  const data = {
+    date: getToday(),
+    fortune: selected.name
+  };
+
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(data)
+    );
+  } catch (error) {
+    alert(
+      "結果を保存できませんでした。ブラウザの設定を確認してください。"
+    );
+  }
+
+  showFortune(selected);
+}
+
+// 保存された今日の結果を確認
+function checkToday() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    if (!saved) {
+      return;
+    }
+
+    const data = JSON.parse(saved);
+
+    if (data.date === getToday()) {
+      const savedFortune = fortunes.find(
+        f => f.name === data.fortune
+      );
+
+      if (savedFortune) {
+        showFortune(savedFortune);
+      }
+    }
+  } catch (error) {
+    localStorage.removeItem(STORAGE_KEY);
+  }
+}
+
+// ボタンに動作を設定
+drawButton.addEventListener(
+  "click",
+  drawFortune
+);
+
+// ページを開いたときに確認
+checkToday();
+
+</script>
+
+</body>
+</html>
